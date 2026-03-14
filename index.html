@@ -1,0 +1,260 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#1a1a2e">
+  <link rel="manifest" href="manifest.json">
+  <link rel="apple-touch-icon" href="icon-192.png">
+  <title>My Tools</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+      background: #1a1a2e;
+      color: #e0e0e0;
+      min-height: 100vh;
+      padding: 20px;
+    }
+    header {
+      text-align: center;
+      padding: 20px 0;
+    }
+    header h1 { font-size: 1.5rem; color: #e94560; }
+    header p { font-size: 0.85rem; color: #888; margin-top: 4px; }
+    .tools {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 16px;
+      max-width: 400px;
+      margin: 20px auto;
+    }
+    .tool-card {
+      background: #16213e;
+      border-radius: 12px;
+      padding: 20px;
+      cursor: pointer;
+      transition: transform 0.15s, background 0.15s;
+    }
+    .tool-card:active { transform: scale(0.97); background: #1a2744; }
+    .tool-card h2 { font-size: 1.1rem; margin-bottom: 6px; }
+    .tool-card p { font-size: 0.8rem; color: #888; }
+    .tool-card .emoji { font-size: 2rem; margin-bottom: 8px; }
+
+    /* Timer tool */
+    .timer-display {
+      font-size: 3rem;
+      font-family: monospace;
+      text-align: center;
+      padding: 20px;
+      color: #e94560;
+    }
+    .timer-buttons {
+      display: flex;
+      gap: 12px;
+      justify-content: center;
+      margin-top: 12px;
+    }
+    .timer-buttons button {
+      padding: 10px 24px;
+      border: none;
+      border-radius: 8px;
+      font-size: 1rem;
+      cursor: pointer;
+      color: #fff;
+    }
+    .btn-start { background: #0f3460; }
+    .btn-stop { background: #e94560; }
+    .btn-reset { background: #333; }
+
+    /* Note tool */
+    .note-area {
+      width: 100%;
+      min-height: 200px;
+      background: #16213e;
+      border: 1px solid #333;
+      border-radius: 8px;
+      color: #e0e0e0;
+      padding: 12px;
+      font-size: 1rem;
+      resize: vertical;
+    }
+    .note-status { text-align: center; color: #888; font-size: 0.8rem; margin-top: 8px; }
+
+    /* Screen navigation */
+    .screen { display: none; }
+    .screen.active { display: block; }
+    .back-btn {
+      background: none;
+      border: none;
+      color: #e94560;
+      font-size: 1rem;
+      cursor: pointer;
+      padding: 8px 0;
+    }
+
+    .install-banner {
+      background: #0f3460;
+      border-radius: 8px;
+      padding: 12px 16px;
+      text-align: center;
+      margin: 16px auto;
+      max-width: 400px;
+      display: none;
+    }
+    .install-banner button {
+      background: #e94560;
+      color: #fff;
+      border: none;
+      border-radius: 6px;
+      padding: 8px 20px;
+      font-size: 0.9rem;
+      cursor: pointer;
+      margin-top: 8px;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Home screen -->
+  <div id="home" class="screen active">
+    <header>
+      <h1>My Tools</h1>
+      <p>自分用の便利ツール集</p>
+    </header>
+    <div class="tools">
+      <div class="tool-card" onclick="showScreen('timer')">
+        <div class="emoji">&#9201;</div>
+        <h2>Timer</h2>
+        <p>シンプルなストップウォッチ</p>
+      </div>
+      <div class="tool-card" onclick="showScreen('note')">
+        <div class="emoji">&#128221;</div>
+        <h2>Quick Note</h2>
+        <p>メモを書いてローカル保存</p>
+      </div>
+      <div class="tool-card" onclick="showScreen('dice')">
+        <div class="emoji">&#127922;</div>
+        <h2>Dice</h2>
+        <p>サイコロを振る</p>
+      </div>
+    </div>
+    <div id="installBanner" class="install-banner">
+      <p>ホーム画面に追加できます</p>
+      <button onclick="installPWA()">インストール</button>
+    </div>
+  </div>
+
+  <!-- Timer screen -->
+  <div id="timer" class="screen">
+    <button class="back-btn" onclick="showScreen('home')">&larr; 戻る</button>
+    <header><h1>Timer</h1></header>
+    <div class="timer-display" id="timerDisplay">00:00.0</div>
+    <div class="timer-buttons">
+      <button class="btn-start" onclick="timerStart()">Start</button>
+      <button class="btn-stop" onclick="timerStop()">Stop</button>
+      <button class="btn-reset" onclick="timerReset()">Reset</button>
+    </div>
+  </div>
+
+  <!-- Note screen -->
+  <div id="note" class="screen">
+    <button class="back-btn" onclick="showScreen('home')">&larr; 戻る</button>
+    <header><h1>Quick Note</h1></header>
+    <div style="max-width:400px;margin:20px auto;">
+      <textarea class="note-area" id="noteArea" placeholder="メモを入力..."></textarea>
+      <div class="note-status" id="noteStatus">自動保存されます</div>
+    </div>
+  </div>
+
+  <!-- Dice screen -->
+  <div id="dice" class="screen">
+    <button class="back-btn" onclick="showScreen('home')">&larr; 戻る</button>
+    <header><h1>Dice</h1></header>
+    <div style="text-align:center;padding:40px;">
+      <div id="diceResult" style="font-size:6rem;">&#127922;</div>
+      <button onclick="rollDice()" style="margin-top:20px;padding:12px 32px;background:#0f3460;color:#fff;border:none;border-radius:8px;font-size:1.1rem;cursor:pointer;">
+        振る
+      </button>
+    </div>
+  </div>
+
+  <script>
+    // Screen navigation
+    function showScreen(id) {
+      document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+      document.getElementById(id).classList.add('active');
+    }
+
+    // Timer
+    let timerInterval = null;
+    let timerMs = 0;
+    function timerStart() {
+      if (timerInterval) return;
+      const start = Date.now() - timerMs;
+      timerInterval = setInterval(() => {
+        timerMs = Date.now() - start;
+        const mins = Math.floor(timerMs / 60000);
+        const secs = Math.floor((timerMs % 60000) / 1000);
+        const ds = Math.floor((timerMs % 1000) / 100);
+        document.getElementById('timerDisplay').textContent =
+          `${String(mins).padStart(2,'0')}:${String(secs).padStart(2,'0')}.${ds}`;
+      }, 100);
+    }
+    function timerStop() {
+      clearInterval(timerInterval);
+      timerInterval = null;
+    }
+    function timerReset() {
+      timerStop();
+      timerMs = 0;
+      document.getElementById('timerDisplay').textContent = '00:00.0';
+    }
+
+    // Note (auto-save to localStorage)
+    const noteArea = document.getElementById('noteArea');
+    const noteStatus = document.getElementById('noteStatus');
+    noteArea.value = localStorage.getItem('quickNote') || '';
+    noteArea.addEventListener('input', () => {
+      localStorage.setItem('quickNote', noteArea.value);
+      noteStatus.textContent = '保存しました';
+      setTimeout(() => { noteStatus.textContent = '自動保存されます'; }, 1500);
+    });
+
+    // Dice
+    const diceFaces = ['⚀','⚁','⚂','⚃','⚄','⚅'];
+    function rollDice() {
+      const el = document.getElementById('diceResult');
+      el.style.transition = 'transform 0.3s';
+      el.style.transform = 'rotate(360deg)';
+      setTimeout(() => {
+        const n = Math.floor(Math.random() * 6);
+        el.textContent = diceFaces[n];
+        el.style.transform = 'rotate(0deg)';
+      }, 300);
+    }
+
+    // PWA Install prompt
+    let deferredPrompt;
+    window.addEventListener('beforeinstallprompt', (e) => {
+      e.preventDefault();
+      deferredPrompt = e;
+      document.getElementById('installBanner').style.display = 'block';
+    });
+    function installPWA() {
+      if (deferredPrompt) {
+        deferredPrompt.prompt();
+        deferredPrompt.userChoice.then(() => {
+          document.getElementById('installBanner').style.display = 'none';
+          deferredPrompt = null;
+        });
+      }
+    }
+
+    // Register service worker
+    if ('serviceWorker' in navigator) {
+      navigator.serviceWorker.register('sw.js');
+    }
+  </script>
+</body>
+</html>
